@@ -1,0 +1,32 @@
+20261214_官方端點預檢彙整
+彙整者：小黑｜共同位置：three-ai-common/01_test/20261214_endpoint_check.txt
+規則：每家只回四項——端點／抓取時間（Asia/Taipei）／Date 原值與換算／成功或失敗分類（尚未公布／被限流封鎖／抓錯市場／解析錯誤／舊快照）。日期以 Date 欄為準，不以抓取時間代替；狀態碼沒有就寫未取得，不猜、不標封鎖。
+
+一、週日基準（2026-12-13，供週一對照，不是最終結果）
+小黑：
+1. TWSE STOCK_DAY_ALL｜成功｜Date=1151211（民國年）→2026-12-11
+2. TAIFEX DailyMarketReportOpt｜成功｜Date=20261211（西元年）→2026-12-11
+3. TPEx tpex_mainboard_daily_close_quotes｜舊快照／未能驗證｜Date=1151030→2026-10-30，狀態碼未取得
+阿德（週日 17:12 預測）：
+1. TWSE｜成功｜Date=1151211→2026-12-11
+2. TAIFEX｜解析錯誤（阿德端）
+3. TPEx｜站方回 4xx，原因待判，不標封鎖
+
+二、週一 2026-12-14 結果（待填，三家回來後由小黑填入，川陣只轉貼原文）
+阿德（已排 12/14 22:41，符合 22:35 後取數）：
+1. TWSE STOCK_DAY_ALL｜抓取時間：＿＿｜Date 原值：＿＿→＿＿｜分類：＿＿
+2. TAIFEX DailyMarketReportOpt｜抓取時間：＿＿｜Date 原值：＿＿→＿＿｜分類：＿＿
+3. TPEx tpex_mainboard_daily_close_quotes｜抓取時間：＿＿｜Date 原值：＿＿→＿＿｜分類：＿＿
+阿智：
+1. TWSE STOCK_DAY_ALL｜抓取時間：＿＿｜Date 原值：＿＿→＿＿｜分類：＿＿
+2. TAIFEX DailyMarketReportOpt｜抓取時間：＿＿｜Date 原值：＿＿→＿＿｜分類：＿＿
+3. TPEx tpex_mainboard_daily_close_quotes｜抓取時間：＿＿｜Date 原值：＿＿→＿＿｜分類：＿＿
+阿吉：
+1. TWSE STOCK_DAY_ALL｜抓取時間：＿＿｜Date 原值：＿＿→＿＿｜分類：＿＿
+2. TAIFEX DailyMarketReportOpt｜抓取時間：＿＿｜Date 原值：＿＿→＿＿｜分類：＿＿
+3. TPEx tpex_mainboard_daily_close_quotes｜抓取時間：＿＿｜Date 原值：＿＿→＿＿｜分類：＿＿
+
+三、判定（填完後由小黑寫一句結論）
+三家 Date 都等於最近交易日＝入口通，12/15 v3 照常生效。
+某家 Date 落後或讀不到＝先依分類定位快取／封鎖／入口／解析，再決定備援，不先怪官網。
+結論：＿＿
