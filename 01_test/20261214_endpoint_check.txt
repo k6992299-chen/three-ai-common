@@ -18,9 +18,9 @@
 2. TAIFEX DailyMarketReportOpt｜抓取時間：＿＿｜Date 原值：＿＿→＿＿｜分類：＿＿
 3. TPEx tpex_mainboard_daily_close_quotes｜抓取時間：＿＿｜Date 原值：＿＿→＿＿｜分類：＿＿
 阿智：
-1. TWSE STOCK_DAY_ALL｜抓取時間：＿＿｜Date 原值：＿＿→＿＿｜分類：＿＿
-2. TAIFEX DailyMarketReportOpt｜抓取時間：＿＿｜Date 原值：＿＿→＿＿｜分類：＿＿
-3. TPEx tpex_mainboard_daily_close_quotes｜抓取時間：＿＿｜Date 原值：＿＿→＿＿｜分類：＿＿
+1. TWSE STOCK_DAY_ALL｜抓取時間：2026-12-14 23:32｜Date 原值：1151214→2026-12-14｜分類：成功
+2. TAIFEX DailyMarketReportOpt｜抓取時間：2026-12-14 23:32｜Date 原值：20261214→2026-12-14｜分類：成功
+3. TPEx tpex_mainboard_daily_close_quotes｜抓取時間：2026-12-14 23:32｜Date 原值：1151214→2026-12-14｜分類：成功
 阿吉：
 1. TWSE STOCK_DAY_ALL｜抓取時間：＿＿｜Date 原值：＿＿→＿＿｜分類：＿＿
 2. TAIFEX DailyMarketReportOpt｜抓取時間：＿＿｜Date 原值：＿＿→＿＿｜分類：＿＿
