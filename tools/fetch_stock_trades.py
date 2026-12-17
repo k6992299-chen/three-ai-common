@@ -33,6 +33,7 @@ from datetime import date, datetime, timedelta, timezone
 
 TPE = timezone(timedelta(hours=8))
 UA = "Mozilla/5.0 (three-ai-common official data fetcher)"
+HOLIDAY_URL = "https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule"
 TWSE_URL = "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"
 TPEX_URL = "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes"
 TPEX_ALT_URL = "https://www.tpex.org.tw/web/stock/aftertrading/daily_close_quotes/stk_quote_result.php?l=zh-tw&d={roc}/{m:02d}/{d:02d}&o=json"
@@ -92,6 +93,26 @@ def fetch(url, log):
             wait = 10 * i if last_code in (403, 429) else 3 * i  # 被擋就降頻
             time.sleep(wait)
     return None, last_code, last_err
+
+
+def holiday_status(target, log):
+    """查 TWSE 官方休市日程。回傳 ("休市", 名稱)／("交易日", 說明)／("未知", 原因)。
+    日程只涵蓋單一年度；不涵蓋目標年度時回「未知」，照常抓取。"""
+    body, code, err = fetch(HOLIDAY_URL, log)
+    if body is None:
+        return "未知", f"休市日程讀取失敗（{err}）"
+    try:
+        items = json.loads(body.decode("utf-8"))
+        days = {roc_to_date(x.get("Date", "")): x.get("Name", "") for x in items}
+    except Exception as e:
+        return "未知", f"休市日程解析錯誤（{e}）"
+    years = {d.year for d in days if d}
+    if target.year not in years:
+        return "未知", f"官方休市日程目前只涵蓋 {sorted(years)} 年，不含 {target.year}"
+    name = days.get(target)
+    if name and "開始交易" not in name and "最後交易" not in name:
+        return "休市", name
+    return "交易日", name or "不在休市日程內"
 
 
 def parse_twse(body):
@@ -206,6 +227,9 @@ def main():
     ap.add_argument("--out", help="報告輸出路徑（預設印到螢幕）")
     ap.add_argument("--csv-dir", help="另存完整個股 CSV 的資料夾（可省略）")
     ap.add_argument("--producer", default="寇德")
+    ap.add_argument("--schedule-name", help="排程名稱；有給就在報告首頁加註「排程自動產出」")
+    ap.add_argument("--skip-holiday", action="store_true",
+                    help="目標日為週末或官方休市日時不產出報告，結束碼 2")
     a = ap.parse_args()
 
     start = now_tpe()
@@ -213,7 +237,19 @@ def main():
     log = []
     head_notes = []
     if target.weekday() >= 5:
+        if a.skip_holiday:
+            print(f"{target.isoformat()} 為週末，非交易日，不產出。")
+            return 2
         head_notes.append(f"目標日 {target.isoformat()} 為週末，非交易日；兩市場都會標「不能」。")
+    else:
+        hs, hn = holiday_status(target, log)
+        if hs == "休市":
+            if a.skip_holiday:
+                print(f"{target.isoformat()} 為官方休市日（{hn}），不產出。")
+                return 2
+            head_notes.append(f"目標日 {target.isoformat()} 為官方休市日（{hn}）；兩市場都會標「不能」。")
+        elif hs == "未知":
+            head_notes.append(f"休市判斷：{hn}；照常抓取，若當日休市會因日期不符標「不能」。")
     cutoff = datetime(target.year, target.month, target.day, 22, 35, tzinfo=TPE)
     early = start < cutoff
     if early:
@@ -230,7 +266,10 @@ def main():
     L = []
     L.append(f"{start:%Y%m%d}_{a.producer}_個股成交值前五大_{target:%Y%m%d}")
     L.append(f"產出者：{a.producer}｜產出時間：{ts(end)} Asia/Taipei｜數據基準日：{target.isoformat()}｜"
-             f"抓取時間：{ts(start)}～{ts(end)}｜是否排程自動：否（手動執行 tools/fetch_stock_trades.py）")
+             f"抓取時間：{ts(start)}～{ts(end)}｜"
+             + (f"是否排程自動：是（排程自動產出｜排程名稱：{a.schedule_name}）" if a.schedule_name
+                else "是否排程自動：否（手動執行 tools/fetch_stock_trades.py）")
+             + "｜存放位置：three-ai-common/02_data")
     L.append("口徑：成交金額（元）由大到小；含該端點列出之所有證券（股票、ETF 等），不另行篩選。")
     L.append("規則：資料日期須等於數據基準日；舊快照不用；抓不到標「不能」並寫原因，不推估補值。")
     for n in head_notes:
