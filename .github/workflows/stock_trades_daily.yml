@@ -1,0 +1,73 @@
+# 個股成交值前五大｜排程自動產出
+# 每個交易日 22:40（Asia/Taipei）後抓 TWSE STOCK_DAY_ALL＋TPEx 上櫃每日收盤行情，
+# 報告寫入 02_data/，檔名：產出日_寇德_個股成交值前五大_數據基準日.txt（v3 格式）。
+# 週末與 TWSE 官方休市日不產出；抓不到的市場標「不能」寫原因，不補值。
+name: 個股成交值前五大-每日
+
+on:
+  schedule:
+    - cron: "40 14 * * 1-5"   # UTC 14:40 = 台北 22:40，週一至週五（GitHub 排程可能延遲數分鐘到數十分鐘）
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "數據基準日 YYYY-MM-DD（留空＝今天，台北時間）"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stock-trades-daily
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 決定數據基準日
+        id: d
+        run: |
+          if [ -n "${{ github.event.inputs.date }}" ]; then
+            D="${{ github.event.inputs.date }}"
+          else
+            # 台北時間減 6 小時：排程若延遲到午夜後，仍以前一日（當天交易日）為基準
+            D=$(TZ=Asia/Taipei date -d '-6 hours' +%Y-%m-%d)
+          fi
+          echo "date=$D" >> "$GITHUB_OUTPUT"
+          echo "數據基準日：$D"
+
+      - name: 抓取（日期不符時隔 15 分鐘重試，最多 3 次）
+        id: run
+        env:
+          D: ${{ steps.d.outputs.date }}
+        run: |
+          OUT="02_data/$(TZ=Asia/Taipei date +%Y%m%d)_寇德_個股成交值前五大_${D//-/}.txt"
+          for i in 1 2 3; do
+            set +e
+            python3 tools/fetch_stock_trades.py --date "$D" --skip-holiday \
+              --schedule-name "個股成交值前五大-每日（GitHub Actions）" --out "$OUT"
+            rc=$?
+            set -e
+            echo "第 $i 次結束碼：$rc"
+            if [ $rc -eq 2 ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+            if [ $rc -eq 0 ] || [ $i -eq 3 ]; then break; fi
+            sleep 900
+          done
+          echo "out=$OUT" >> "$GITHUB_OUTPUT"
+          cat "$OUT"
+
+      - name: 寫回共同位置
+        if: steps.run.outputs.skip != '1'
+        env:
+          OUT: ${{ steps.run.outputs.out }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add "$OUT"
+          if git diff --cached --quiet; then echo "無變更"; exit 0; fi
+          git commit -m "排程自動產出：$(basename "$OUT")"
+          for i in 1 2 3; do git pull --rebase -q && git push && exit 0; sleep 5; done
+          exit 1
