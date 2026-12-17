@@ -36,7 +36,9 @@ UA = "Mozilla/5.0 (three-ai-common official data fetcher)"
 HOLIDAY_URL = "https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule"
 TWSE_URL = "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"
 TPEX_URL = "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes"
-TPEX_ALT_URL = "https://www.tpex.org.tw/web/stock/aftertrading/daily_close_quotes/stk_quote_result.php?l=zh-tw&d={roc}/{m:02d}/{d:02d}&o=json"
+TWSE_ALT_URL = "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date={y}{m:02d}{d:02d}&type=ALLBUT0999&response=json"
+# 舊入口 stk_quote_result.php 會忽略 d 參數、一律回最新一日，改用新官網可指定日期的入口
+TPEX_ALT_URL = "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date={y}/{m:02d}/{d:02d}&response=json"
 RETRIES = 3
 TIMEOUT = 90
 
@@ -127,6 +129,31 @@ def parse_twse(body):
             "change": x.get("Change", "").strip(),
             "shares": to_int(x.get("TradeVolume")),
             "value": to_int(x.get("TradeValue")),
+        })
+    return rows
+
+
+def parse_twse_mi(body):
+    """TWSE 官網 每日收盤行情（MI_INDEX type=ALLBUT0999），可指定日期。"""
+    data = json.loads(body.decode("utf-8"))
+    if str(data.get("stat", "")).upper() != "OK":
+        raise ValueError(f"stat={data.get('stat')}（可能尚未公布或非交易日）")
+    ad = str(data.get("date", ""))
+    roc = f"{int(ad[:4]) - 1911}{ad[4:]}" if len(ad) == 8 and ad.isdigit() else ad
+    t = next((t for t in data.get("tables") or [] if "每日收盤行情" in (t.get("title") or "")), None)
+    if not t:
+        raise ValueError("找不到「每日收盤行情」表")
+    f = t.get("fields") or []
+    ic, iname, ish, ival = f.index("證券代號"), f.index("證券名稱"), f.index("成交股數"), f.index("成交金額")
+    iclose, isign, idiff = f.index("收盤價"), f.index("漲跌(+/-)"), f.index("漲跌價差")
+    rows = []
+    for r in t.get("data") or []:
+        sign = "-" if "-" in r[isign] else ""
+        diff = r[idiff].strip()
+        rows.append({
+            "date_raw": roc, "code": r[ic].strip(), "name": r[iname].strip(),
+            "close": r[iclose].strip(), "change": (sign + diff) if diff else "",
+            "shares": to_int(r[ish]), "value": to_int(r[ival]),
         })
     return rows
 
@@ -271,10 +298,13 @@ def main():
         head_notes.append(f"抓取時間早於 {target.isoformat()} 22:35（v3 第三條），當日資料可能尚未公布或非最終版。")
 
     y, m, d = target.year, target.month, target.day
-    twse = get_market("上市", [("TWSE OpenAPI STOCK_DAY_ALL", TWSE_URL, parse_twse)], target, log, early)
+    twse = get_market("上市", [
+        ("TWSE OpenAPI STOCK_DAY_ALL", TWSE_URL, parse_twse),
+        ("TWSE 官網 每日收盤行情 JSON（MI_INDEX ALLBUT0999）", TWSE_ALT_URL.format(y=y, m=m, d=d), parse_twse_mi),
+    ], target, log, early)
     tpex = get_market("上櫃", [
         ("TPEx OpenAPI tpex_mainboard_daily_close_quotes", TPEX_URL, parse_tpex_openapi),
-        ("TPEx 官網 上櫃股票每日收盤行情 JSON（stk_quote_result）", TPEX_ALT_URL.format(roc=y - 1911, m=m, d=d), parse_tpex_alt),
+        ("TPEx 官網 上櫃股票每日收盤行情 JSON（dailyQuotes）", TPEX_ALT_URL.format(y=y, m=m, d=d), parse_tpex_alt),
     ], target, log, early)
     end = now_tpe()
 
