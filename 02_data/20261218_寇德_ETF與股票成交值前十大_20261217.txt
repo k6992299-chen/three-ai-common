@@ -1,5 +1,5 @@
 20261218_寇德_ETF與股票成交值前十大_20261217
-產出者：寇德｜產出時間：2026-12-18 01:10:17 Asia/Taipei｜數據基準日：2026-12-17｜抓取時間：2026-12-18 01:07:51～2026-12-18 01:10:17｜是否排程自動：是（排程自動產出｜排程名稱：ETF與股票成交值前十大-每日（GitHub Actions），手動觸發）｜存放位置：three-ai-common/02_data
+產出者：寇德｜產出時間：2026-12-18 01:12:28 Asia/Taipei｜數據基準日：2026-12-17｜抓取時間：2026-12-18 01:12:11～2026-12-18 01:12:28｜是否排程自動：是（排程自動產出｜排程名稱：ETF與股票成交值前十大-每日（GitHub Actions），手動觸發）｜存放位置：three-ai-common/02_data
 口徑：上市＋上櫃合併，依成交金額（元）由大到小，ETF、股票各列前 10 大。成交金額以官方原始「元」為準，「億」僅供閱讀（四捨五入至小數 2 位）。
 類別依代號規則判定（非官方欄位）：00 開頭＝ETF；4 碼數字＝股票；其他（ETN、特別股、權證等）不列入。
 規則：資料日期須等於數據基準日；舊快照不用；抓不到標「不能」並寫原因，不推估補值。
@@ -35,7 +35,7 @@
 10. 上市｜1303 南亞｜股票｜收盤 215.50｜漲跌 19.50｜成交股數 73,187,386｜成交金額 15,382,544,946 元（153.83 億，閱讀用）
 
 四、抓取紀錄（網址／抓取時間／狀態碼／重試）
-- 2026-12-18 01:07:51｜第1次｜https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule｜HTTP 200｜4538 bytes
-- 2026-12-18 01:07:52｜第1次｜https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL｜HTTP 200｜323273 bytes
-- 2026-12-18 01:07:53｜第1次｜https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261217&type=ALLBUT0999&response=json｜HTTP 200｜248768 bytes
-- 2026-12-18 01:07:54｜第1次｜https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes｜HTTP 200｜5351846 bytes
+- 2026-12-18 01:12:11｜第1次｜https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule｜HTTP 200｜4538 bytes
+- 2026-12-18 01:12:12｜第1次｜https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL｜HTTP 200｜323273 bytes
+- 2026-12-18 01:12:12｜第1次｜https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261217&type=ALLBUT0999&response=json｜HTTP 200｜248768 bytes
+- 2026-12-18 01:12:13｜第1次｜https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes｜HTTP 200｜5351846 bytes
