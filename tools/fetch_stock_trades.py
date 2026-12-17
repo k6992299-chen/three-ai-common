@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""官方數據包擴充：個股成交資料（上市＋上櫃）與成交值前五大。
+"""官方數據包擴充：個股成交資料（上市＋上櫃），ETF 與股票成交值各前 10 大（川陣 2026/12/17 決定）。
 
 來源（只認官方）：
   上市  TWSE OpenAPI STOCK_DAY_ALL
@@ -9,7 +9,7 @@
         OpenAPI 失敗或日期不符時，改走櫃買官網同一份報表的 JSON 入口（v3 第五條 1.「換官方另一條路」）：
         https://www.tpex.org.tw/web/stock/aftertrading/daily_close_quotes/stk_quote_result.php?l=zh-tw&d=民國年/MM/DD&o=json
 
-欄位：代號、名稱、收盤價、成交股數、成交金額。
+欄位：市場、代號、名稱、類別、收盤價、漲跌價差、成交股數、成交金額（元，另附億供閱讀）。
 規則：
   - 資料日期（Date 欄，民國年換算）必須等於目標交易日，否則該市場標「不能」並寫原因。
   - 舊快照一律不用；不推估、不補值。
@@ -124,6 +124,7 @@ def parse_twse(body):
             "code": x.get("Code", "").strip(),
             "name": x.get("Name", "").strip(),
             "close": x.get("ClosingPrice", "").strip(),
+            "change": x.get("Change", "").strip(),
             "shares": to_int(x.get("TradeVolume")),
             "value": to_int(x.get("TradeValue")),
         })
@@ -139,6 +140,7 @@ def parse_tpex_openapi(body):
             "code": x.get("SecuritiesCompanyCode", "").strip(),
             "name": x.get("CompanyName", "").strip(),
             "close": x.get("Close", "").strip(),
+            "change": x.get("Change", "").strip(),
             "shares": to_int(x.get("TradingShares")),
             "value": to_int(x.get("TransactionAmount")),
         })
@@ -155,6 +157,7 @@ def parse_tpex_alt(body):
         f = t.get("fields") or []
         try:
             ic, iname, iclose = f.index("代號"), f.index("名稱"), f.index("收盤")
+            ichg = f.index("漲跌")
             ish = f.index("成交股數")
             ival = next(i for i, n in enumerate(f) if n.startswith("成交金額"))
         except (ValueError, StopIteration):
@@ -164,7 +167,7 @@ def parse_tpex_alt(body):
             rows.append({
                 "date_raw": d,
                 "code": r[ic].strip(), "name": r[iname].strip(), "close": r[iclose].strip(),
-                "shares": to_int(r[ish]), "value": to_int(r[ival]),
+                "change": r[ichg].strip(), "shares": to_int(r[ish]), "value": to_int(r[ival]),
             })
     if not rows:
         raise ValueError("tables 內找不到代號／名稱／收盤／成交股數／成交金額欄位")
@@ -210,15 +213,27 @@ def get_market(name, attempts, target, log, early=False):
     return {"ok": False, "reasons": reasons}
 
 
-def top5(rows):
-    valid = [r for r in rows if r["value"] is not None]
-    return sorted(valid, key=lambda r: r["value"], reverse=True)[:5]
+TOPN = 10
 
 
-def fmt_row(i, r, mkt=None):
-    m = f"{mkt}｜" if mkt else ""
-    return (f"{i}. {m}{r['code']} {r['name']}｜收盤 {r['close'] or '—'}｜"
-            f"成交股數 {r['shares']:,}｜成交金額 {r['value']:,} 元")
+def category(code):
+    """類別依代號規則判定（非官方欄位）：00 開頭＝ETF；4 碼數字且首碼 1–9＝股票；其他＝其他。"""
+    if code.startswith("00"):
+        return "ETF"
+    if len(code) == 4 and code.isdigit() and code[0] != "0":
+        return "股票"
+    return "其他"
+
+
+def ranking(rows, cat):
+    return sorted([r for r in rows if r["value"] is not None and category(r["code"]) == cat],
+                  key=lambda r: r["value"], reverse=True)[:TOPN]
+
+
+def fmt_row(i, r):
+    return (f"{i}. {r['mkt']}｜{r['code']} {r['name']}｜{category(r['code'])}｜收盤 {r['close'] or '—'}｜"
+            f"漲跌 {r['change'] or '—'}｜成交股數 {r['shares']:,}｜成交金額 {r['value']:,} 元"
+            f"（{r['value'] / 1e8:.2f} 億，閱讀用）")
 
 
 def main():
@@ -264,43 +279,41 @@ def main():
     end = now_tpe()
 
     L = []
-    L.append(f"{start:%Y%m%d}_{a.producer}_個股成交值前五大_{target:%Y%m%d}")
+    L.append(f"{start:%Y%m%d}_{a.producer}_ETF與股票成交值前十大_{target:%Y%m%d}")
     L.append(f"產出者：{a.producer}｜產出時間：{ts(end)} Asia/Taipei｜數據基準日：{target.isoformat()}｜"
              f"抓取時間：{ts(start)}～{ts(end)}｜"
              + (f"是否排程自動：是（排程自動產出｜排程名稱：{a.schedule_name}）" if a.schedule_name
                 else "是否排程自動：否（手動執行 tools/fetch_stock_trades.py）")
              + "｜存放位置：three-ai-common/02_data")
-    L.append("口徑：成交金額（元）由大到小；含該端點列出之所有證券（股票、ETF 等），不另行篩選。")
+    L.append("口徑：上市＋上櫃合併，依成交金額（元）由大到小，ETF、股票各列前 10 大。成交金額以官方原始「元」為準，「億」僅供閱讀（四捨五入至小數 2 位）。")
+    L.append("類別依代號規則判定（非官方欄位）：00 開頭＝ETF；4 碼數字＝股票；其他（ETN、特別股、權證等）不列入。")
     L.append("規則：資料日期須等於數據基準日；舊快照不用；抓不到標「不能」並寫原因，不推估補值。")
     for n in head_notes:
         L.append("注意：" + n)
     L.append("")
 
     results = [("上市", twse), ("上櫃", tpex)]
-    for i, (mkt, r) in enumerate(results, 1):
-        L.append(f"{'一二三'[i-1]}、{mkt}成交值前五大")
+    L.append("一、來源")
+    for mkt, r in results:
         if r["ok"]:
-            L.append(f"來源：① 官方報表（已直接讀取）✅ {r['source']}｜{r['url']}｜HTTP {r['http']}｜"
+            L.append(f"{mkt}：① 官方報表（已直接讀取）✅ {r['source']}｜{r['url']}｜HTTP {r['http']}｜"
                      f"Date 原值 {r['date_raw']}→{target.isoformat()}｜共 {len(r['rows'])} 筆")
             for note in r["notes"]:
                 L.append(f"（先試未採用：{note}）")
-            for j, row in enumerate(top5(r["rows"]), 1):
+        else:
+            L.append(f"{mkt}：不能。原因：" + "；".join(r["reasons"]))
+    L.append("")
+    both = twse["ok"] and tpex["ok"]
+    merged = ([dict(x, mkt="上市") for x in twse["rows"]] + [dict(x, mkt="上櫃") for x in tpex["rows"]]) if both else []
+    for no, cat in (("二", "ETF"), ("三", "股票")):
+        L.append(f"{no}、{cat}成交值前 {TOPN} 大（上市＋上櫃）")
+        if both:
+            for j, row in enumerate(ranking(merged, cat), 1):
                 L.append(fmt_row(j, row))
         else:
-            L.append(f"不能。原因：")
-            for why in r["reasons"]:
-                L.append(f"- {why}")
+            bad = "、".join(m for m, r in results if not r["ok"])
+            L.append(f"不能。原因：{bad}當日資料未取得，合併排名不完整，不出，不補值。")
         L.append("")
-
-    L.append("三、上市＋上櫃合併成交值前五大")
-    if twse["ok"] and tpex["ok"]:
-        merged = [dict(x, mkt="上市") for x in twse["rows"]] + [dict(x, mkt="上櫃") for x in tpex["rows"]]
-        for j, row in enumerate(top5(merged), 1):
-            L.append(fmt_row(j, row, row["mkt"]))
-    else:
-        bad = "、".join(m for m, r in results if not r["ok"])
-        L.append(f"不能。原因：{bad}當日資料未取得，合併排名不完整，不出。")
-    L.append("")
     L.append("四、抓取紀錄（網址／抓取時間／狀態碼／重試）")
     L.extend("- " + x for x in log)
 
@@ -320,9 +333,9 @@ def main():
             p = os.path.join(a.csv_dir, f"{start:%Y%m%d}_{a.producer}_{mkt}個股成交_{target:%Y%m%d}.csv")
             with open(p, "w", encoding="utf-8", newline="") as f:
                 w = csv.writer(f)
-                w.writerow(["資料日期", "代號", "名稱", "收盤價", "成交股數", "成交金額"])
+                w.writerow(["資料日期", "代號", "名稱", "類別", "收盤價", "漲跌價差", "成交股數", "成交金額"])
                 for x in r["rows"]:
-                    w.writerow([target.isoformat(), x["code"], x["name"], x["close"],
+                    w.writerow([target.isoformat(), x["code"], x["name"], category(x["code"]), x["close"], x["change"],
                                 "" if x["shares"] is None else x["shares"],
                                 "" if x["value"] is None else x["value"]])
     return 0 if (twse["ok"] and tpex["ok"]) else 1
