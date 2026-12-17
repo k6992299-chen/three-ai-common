@@ -43,12 +43,15 @@ jobs:
         id: run
         env:
           D: ${{ steps.d.outputs.date }}
+          EV: ${{ github.event_name }}
         run: |
+          NAME="個股成交值前五大-每日（GitHub Actions）"
+          [ "$EV" = "workflow_dispatch" ] && NAME="$NAME，手動觸發"
           OUT="02_data/$(TZ=Asia/Taipei date +%Y%m%d)_寇德_個股成交值前五大_${D//-/}.txt"
           for i in 1 2 3; do
             set +e
             python3 tools/fetch_stock_trades.py --date "$D" --skip-holiday \
-              --schedule-name "個股成交值前五大-每日（GitHub Actions）" --out "$OUT"
+              --schedule-name "$NAME" --out "$OUT"
             rc=$?
             set -e
             echo "第 $i 次結束碼：$rc"
