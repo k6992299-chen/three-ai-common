@@ -1,7 +1,8 @@
 20261217_寇德_個股成交值前五大_20261216
-產出者：寇德｜產出時間：2026-12-17 08:01:56 Asia/Taipei｜數據基準日：2026-12-16｜抓取時間：2026-12-17 08:01:40～2026-12-17 08:01:56｜是否排程自動：否（手動執行 tools/fetch_stock_trades.py）
+產出者：寇德｜產出時間：2026-12-17 10:25:50 Asia/Taipei｜數據基準日：2026-12-16｜抓取時間：2026-12-17 10:20:24～2026-12-17 10:25:50｜是否排程自動：是（排程自動產出｜排程名稱：個股成交值前五大-每日（GitHub Actions），手動觸發）｜存放位置：three-ai-common/02_data
 口徑：成交金額（元）由大到小；含該端點列出之所有證券（股票、ETF 等），不另行篩選。
 規則：資料日期須等於數據基準日；舊快照不用；抓不到標「不能」並寫原因，不推估補值。
+注意：休市判斷：官方休市日程目前只涵蓋 [2027] 年，不含 2026；照常抓取，若當日休市會因日期不符標「不能」。
 
 一、上市成交值前五大
 來源：① 官方報表（已直接讀取）✅ TWSE OpenAPI STOCK_DAY_ALL｜https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL｜HTTP 200｜Date 原值 1151216→2026-12-16｜共 1400 筆
@@ -12,7 +13,8 @@
 5. 0050 元大台灣50｜收盤 86.50｜成交股數 279,012,288｜成交金額 23,462,720,669 元
 
 二、上櫃成交值前五大
-來源：① 官方報表（已直接讀取）✅ TPEx OpenAPI tpex_mainboard_daily_close_quotes｜https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes｜HTTP 200｜Date 原值 1151216→2026-12-16｜共 13766 筆
+來源：① 官方報表（已直接讀取）✅ TPEx 官網 上櫃股票每日收盤行情 JSON（stk_quote_result）｜https://www.tpex.org.tw/web/stock/aftertrading/daily_close_quotes/stk_quote_result.php?l=zh-tw&d=115/12/16&o=json｜HTTP 200｜Date 原值 115/12/16→2026-12-16｜共 13766 筆
+（先試未採用：TPEx OpenAPI tpex_mainboard_daily_close_quotes：連線失敗（IncompleteRead: IncompleteRead(48745 bytes read, 5298219 more expected)；狀態碼：525））
 1. 3105 穩懋｜收盤 532.00｜成交股數 46,857,472｜成交金額 23,299,647,737 元
 2. 3081 聯亞｜收盤 1420.00｜成交股數 7,367,226｜成交金額 9,708,175,645 元
 3. 8299 群聯｜收盤 1560.00｜成交股數 4,926,572｜成交金額 7,126,520,475 元
@@ -27,5 +29,10 @@
 5. 上市｜0050 元大台灣50｜收盤 86.50｜成交股數 279,012,288｜成交金額 23,462,720,669 元
 
 四、抓取紀錄（網址／抓取時間／狀態碼／重試）
-- 2026-12-17 08:01:40｜第1次｜https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL｜HTTP 200｜323273 bytes
-- 2026-12-17 08:01:41｜第1次｜https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes｜HTTP 200｜5346964 bytes
+- 2026-12-17 10:20:24｜第1次｜https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule｜HTTP 200｜4538 bytes
+- 2026-12-17 10:20:26｜第1次｜https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL｜HTTP 200｜323273 bytes
+- 2026-12-17 10:20:27｜第1次｜https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes｜HTTP 525
+- 2026-12-17 10:20:49｜第2次｜https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes｜HTTP 525
+- 2026-12-17 10:21:27｜第3次｜https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes｜HTTP 狀態碼未取得｜IncompleteRead: IncompleteRead(48745 bytes read, 5298219 more expected)
+- 2026-12-17 10:23:32｜第1次｜https://www.tpex.org.tw/web/stock/aftertrading/daily_close_quotes/stk_quote_result.php?l=zh-tw&d=115/12/16&o=json｜HTTP 狀態碼未取得｜IncompleteRead: IncompleteRead(661958 bytes read)
+- 2026-12-17 10:25:42｜第2次｜https://www.tpex.org.tw/web/stock/aftertrading/daily_close_quotes/stk_quote_result.php?l=zh-tw&d=115/12/16&o=json｜HTTP 200｜2021999 bytes
