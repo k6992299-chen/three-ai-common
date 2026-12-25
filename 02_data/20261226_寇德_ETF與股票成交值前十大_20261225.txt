@@ -1,0 +1,23 @@
+20261226_寇德_ETF與股票成交值前十大_20261225
+產出者：寇德｜產出時間：2026-12-26 04:34:45 Asia/Taipei｜數據基準日：2026-12-25｜抓取時間：2026-12-26 04:34:31～2026-12-26 04:34:45｜是否排程自動：是（排程自動產出｜排程名稱：ETF與股票成交值前十大-每日（GitHub Actions））｜存放位置：three-ai-common/02_data
+口徑：上市＋上櫃合併，依成交金額（元）由大到小，ETF、股票各列前 10 大。成交金額以官方原始「元」為準，「億」僅供閱讀（四捨五入至小數 2 位）。
+類別依代號規則判定（非官方欄位）：00 開頭＝ETF；4 碼數字＝股票；其他（ETN、特別股、權證等）不列入。
+規則：資料日期須等於數據基準日；舊快照不用；抓不到標「不能」並寫原因，不推估補值。
+注意：休市判斷：官方休市日程目前只涵蓋 [2027] 年，不含 2026；照常抓取，若當日休市會因日期不符標「不能」。
+
+一、來源
+上市：不能。原因：TWSE OpenAPI STOCK_DAY_ALL：舊快照：Date 原值 1151224→2026-12-24，不等於目標交易日 2026-12-25；TWSE 官網 每日收盤行情 JSON（MI_INDEX ALLBUT0999）：解析錯誤（ValueError: stat=很抱歉，沒有符合條件的資料!（可能尚未公布或非交易日））
+上櫃：不能。原因：TPEx OpenAPI tpex_mainboard_daily_close_quotes：舊快照：Date 原值 1151224→2026-12-24，不等於目標交易日 2026-12-25；TPEx 官網 上櫃股票每日收盤行情 JSON（dailyQuotes）：解析錯誤（ValueError: tables 內找不到代號／名稱／收盤／成交股數／成交金額欄位）
+
+二、ETF成交值前 10 大（上市＋上櫃）
+不能。原因：上市、上櫃當日資料未取得，合併排名不完整，不出，不補值。
+
+三、股票成交值前 10 大（上市＋上櫃）
+不能。原因：上市、上櫃當日資料未取得，合併排名不完整，不出，不補值。
+
+四、抓取紀錄（網址／抓取時間／狀態碼／重試）
+- 2026-12-26 04:34:31｜第1次｜https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule｜HTTP 200｜4538 bytes
+- 2026-12-26 04:34:32｜第1次｜https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL｜HTTP 200｜323431 bytes
+- 2026-12-26 04:34:34｜第1次｜https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261225&type=ALLBUT0999&response=json｜HTTP 200｜71 bytes
+- 2026-12-26 04:34:35｜第1次｜https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes｜HTTP 200｜5343570 bytes
+- 2026-12-26 04:34:45｜第1次｜https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=2026/12/25&response=json｜HTTP 200｜1630 bytes
